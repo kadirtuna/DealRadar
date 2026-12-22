@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1020" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="DealRadar" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <title>DealRadar — Telegram İndirim Takip</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="app" class="container">
+    <!-- Firebase Config Kurulum Ekranı (henüz yapılandırılmadıysa) -->
+    <section id="setup-view" class="card center-card hidden">
+      <div class="logo-row">
+        <img src="icon.svg" alt="DealRadar" class="logo-img" />
+        <h1>DealRadar Kurulum</h1>
+      </div>
+      <p class="muted">
+        Firebase Console → <b>Project Settings → Web App</b> içindeki <code>firebaseConfig</code>
+        JSON nesnesini buraya yapıştırın (yalnızca bu tarayıcıya kaydedilir; kalıcı olması için
+        <code>docs/firebase-config.js</code> dosyasını güncelleyebilirsiniz).
+      </p>
+      <textarea id="config-input" rows="8" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'></textarea>
+      <button id="save-config-btn" class="btn primary full">Firebase'i Bağla</button>
+      <p id="setup-error" class="error-text hidden"></p>
+    </section>
+
+    <!-- Giriş Ekranı -->
+    <section id="login-view" class="card center-card hidden">
+      <div class="logo-row">
+        <img src="icon.svg" alt="DealRadar" class="logo-img" />
+        <h1>DealRadar</h1>
+      </div>
+      <p class="muted">
+        Özel Telegram indirim filtresi yönetim paneli.<br/>
+        Yalnızca yetkili Google hesabı (<code>kadirtunaceeng@gmail.com</code>) ile erişilebilir.
+      </p>
+      <button id="google-login-btn" class="btn primary full">
+        <span>🔐</span> Google ile Giriş Yap
+      </button>
+      <p id="login-error" class="error-text hidden"></p>
+    </section>
+
+    <!-- Ana Panel -->
+    <main id="dashboard-view" class="hidden">
+      <header class="topbar">
+        <div class="brand">
+          <img src="icon.svg" alt="DealRadar" class="logo-sm" />
+          <div>
+            <h1>DealRadar</h1>
+            <span id="listener-status" class="status-pill offline">⚪ Dinleyici bekleniyor</span>
+          </div>
+        </div>
+        <div class="user-actions">
+          <span id="user-email" class="muted hide-sm"></span>
+          <button id="logout-btn" class="btn ghost sm">Çıkış</button>
+        </div>
+      </header>
+
+      <!-- Özet Kartları -->
+      <section class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Aktif Kanal</div>
+          <div id="stat-channels" class="stat-val">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Aktif Kelime</div>
+          <div id="stat-keywords" class="stat-val">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Yakalanan Fırsat</div>
+          <div id="stat-matches" class="stat-val">0</div>
+        </div>
+      </section>
+
+      <!-- Sekmeler -->
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-tab="keywords">🏷️ Anahtar Kelimeler</button>
+        <button class="tab" data-tab="channels">📢 Kanallar</button>
+        <button class="tab" data-tab="matches">🎯 Yakalananlar</button>
+      </nav>
+
+      <!-- Sekme 1: Anahtar Kelimeler -->
+      <section id="tab-keywords" class="tab-panel">
+        <form id="keyword-form" class="card form-row">
+          <input id="kw-word" type="text" placeholder="Kelime ekle (ör. ayakkabı, çanta, kulaklık)" required />
+          <input id="kw-exclude" type="text" placeholder="Hariç tut (opsiyonel: bebek, çocuk)" />
+          <button type="submit" class="btn primary">+ Ekle</button>
+        </form>
+        <div id="keywords-list" class="list"></div>
+      </section>
+
+      <!-- Sekme 2: Kanallar -->
+      <section id="tab-channels" class="tab-panel hidden">
+        <form id="channel-form" class="card form-row">
+          <input id="ch-handle" type="text" placeholder="@kanaladi, t.me/kanal veya -100123456" required />
+          <input id="ch-name" type="text" placeholder="Görünen ad (ör. Sıcak Fırsatlar)" />
+          <button type="submit" class="btn primary">+ Ekle</button>
+        </form>
+        <div id="channels-list" class="list"></div>
+      </section>
+
+      <!-- Sekme 3: Yakalanan Fırsatlar -->
+      <section id="tab-matches" class="tab-panel hidden">
+        <div id="matches-list" class="list"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Opsiyonel kalıcı Firebase config (varsa yüklenir, yoksa kurulum ekranı açılır) -->
+  <script src="firebase-config.js" onerror="window.__NO_STATIC_CFG=true"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

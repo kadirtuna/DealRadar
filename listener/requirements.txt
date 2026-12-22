@@ -1,0 +1,4 @@
+telethon>=1.36
+firebase-admin>=6.5
+requests>=2.31
+python-dotenv>=1.0

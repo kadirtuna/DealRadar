@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+.env
+*.session
+*.session-journal
+serviceAccountKey.json
+web/firebase-config.js
+macos/build/
+macos/DealRadar.app/
+.DS_Store

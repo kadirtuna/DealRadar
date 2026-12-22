@@ -1,0 +1,33 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // YALNIZCA kadirtunaceeng@gmail.com (doğrulanmış Google hesabı) okuyabilir ve yazabilir.
+    // Başka hiç kimse hiçbir veriye erişemez.
+    function isOwner() {
+      return request.auth != null
+        && request.auth.token.email == 'kadirtunaceeng@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+
+    match /channels/{docId} {
+      allow read, write: if isOwner();
+    }
+
+    match /keywords/{docId} {
+      allow read, write: if isOwner();
+    }
+
+    match /matches/{docId} {
+      allow read, write: if isOwner();
+    }
+
+    match /status/{docId} {
+      allow read, write: if isOwner();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
