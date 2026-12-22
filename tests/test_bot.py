@@ -54,3 +54,22 @@ def test_build_forward_caption():
     assert "#ayakkabı" in cap
     assert "Nike 999 TL &lt;özel&gt;" in cap
     assert "https://t.me/test/42" in cap
+
+
+def test_parse_tme_channel_html():
+    import public_watcher as pw
+
+    sample = """
+    <div class="tgme_widget_message" data-post="onual_firsat/101">
+      <a class="tgme_widget_message_photo_wrap" style="background-image:url('https://cdn4.telesco.pe/file/img1.jpg')"></a>
+      <div class="tgme_widget_message_text">Nike Ayakkabi<br/>🏷️<br/>999 TL</div>
+    </div>
+    <div class="tgme_widget_message" data-post="onual_firsat/102">
+      <div class="tgme_widget_message_text">Deri Canta 450 TL</div>
+    </div>
+    """.encode("utf-8")
+    posts = pw.parse_tme_channel_html(sample, "onual_firsat")
+    assert [p.msg_id for p in posts] == [101, 102]
+    assert posts[0].photo_urls == ["https://cdn4.telesco.pe/file/img1.jpg"]
+    assert "🏷️ 999 TL" in posts[0].text
+    assert posts[1].post_url == "https://t.me/onual_firsat/102"

@@ -1,0 +1,36 @@
+name: DealRadar 24/7 Cloud Watcher
+
+on:
+  schedule:
+    # Mac kapalıyken bile 7/24 çalışacak yedek bulut tarayıcı (her 10 dakikada bir)
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: dealradar-watcher
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+          cache-dependency-path: listener/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r listener/requirements.txt
+
+      - name: Run public channel watcher
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          FIREBASE_CREDENTIALS_JSON: ${{ secrets.FIREBASE_CREDENTIALS_JSON }}
+        run: python listener/public_watcher.py --once
