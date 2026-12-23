@@ -275,12 +275,12 @@ function boot(config) {
           return;
         }
         const ageMin = (Date.now() - new Date(data.lastSeen).getTime()) / 60000;
-        if (ageMin < 10) {
+        if (ageMin < 45) {
           el.className = "status-pill online";
-          el.textContent = `🟢 Dinleyici aktif (${formatDate(data.lastSeen)})`;
+          el.textContent = `🟢 Bulut dinleyici aktif (${formatDate(data.lastSeen)})`;
         } else {
           el.className = "status-pill offline";
-          el.textContent = `🟡 Son görülme: ${formatDate(data.lastSeen)}`;
+          el.textContent = `🟡 Son tarama: ${formatDate(data.lastSeen)}`;
         }
       })
     );
