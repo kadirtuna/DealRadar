@@ -1,0 +1,9 @@
+{
+  "name": "dealradar-watcher",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test.mjs",
+    "deploy": "npx wrangler deploy"
+  }
+}
