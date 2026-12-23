@@ -465,7 +465,9 @@ async function runPoll(env) {
     await fs.patchDoc("status/logs", { runs: [entry, ...existing.slice(0, 39)] });
   }
 
-  return { ok: true, checkedTotal, matchedTotal, durationSec };
+  const result = { ok: true, checkedTotal, matchedTotal, durationSec };
+  console.log("DealRadar poll:", JSON.stringify(result));
+  return result;
 }
 
 export default {
@@ -476,6 +478,13 @@ export default {
     const url = new URL(request.url);
     if (url.pathname === "/health") {
       return Response.json({ status: "ok", engine: "cloudflare-workers" });
+    }
+    if (url.pathname === "/run" && request.method === "POST") {
+      const auth = request.headers.get("Authorization") || "";
+      if (auth !== `Bearer ${env.TELEGRAM_BOT_TOKEN}`) {
+        return new Response("Unauthorized", { status: 401 });
+      }
+      return Response.json(await runPoll(env));
     }
     return new Response("DealRadar Worker aktif (her 1 dakikada bir otomatik taranır).", { status: 200 });
   },
