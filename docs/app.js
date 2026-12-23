@@ -284,6 +284,37 @@ function boot(config) {
         }
       })
     );
+    // 5. Tarama logları (son 40 çalışma)
+    unsubs.push(
+      onSnapshot(doc(db, "status", "logs"), (snap) => {
+        const container = $("logs-list");
+        const runs = (snap.data()?.runs || []).filter((r) => r && r.at);
+        if (!runs.length) {
+          container.innerHTML = `<div class="empty">Henüz tarama logu kaydedilmedi. İlk taramadan sonra burada görünecek.</div>`;
+          return;
+        }
+        container.innerHTML = runs.map((r) => {
+          const chSummary = (r.channels || [])
+            .map((c) => `${esc(c.name)}: ${c.newPosts || 0} yeni${c.matched ? ` (🎯 ${c.matched})` : ""}`)
+            .join(" · ");
+          const matchBadge = r.matched > 0
+            ? `<span class="badge channel">🎯 ${r.matched} eşleşme</span>`
+            : `<span class="badge">${r.checked || 0} yeni gönderi</span>`;
+          return `
+            <div class="match-card">
+              <div class="match-meta">
+                <span class="item-title" style="font-size:13px">✅ ${esc(formatDate(r.at))}</span>
+                ${matchBadge}
+                <span class="muted">⏱ ${esc(String(r.durationSec ?? 0))} sn</span>
+                <span class="muted">${r.activeChannels ?? 0} kanal · ${r.activeKeywords ?? 0} kelime</span>
+              </div>
+              <div class="item-sub">${chSummary || "Kanal detayı yok"}</div>
+              ${r.runUrl ? `<a class="match-link" href="${esc(r.runUrl)}" target="_blank" rel="noopener">GitHub Actions Logu ↗</a>` : ""}
+            </div>
+          `;
+        }).join("");
+      })
+    );
   }
 
   onAuthStateChanged(auth, async (user) => {

@@ -191,16 +191,20 @@ def _claim_new_max_id(db, doc_id: str, new_max_id: int) -> int:
 
 
 def poll_once(db, session: requests.Session, bot_token: str, chat_id: str, backfill: int = 0) -> int:
+    t0 = time.monotonic()
     channels, keywords = _load_rules_once(db)
     active_ch = [c for c, _ in channels if c.enabled]
     active_kw = [k for k in keywords if k.enabled]
     sent_total = 0
+    checked_total = 0
+    channel_details: list[dict] = []
 
     for ch, cached_last_id in channels:
         if not ch.enabled:
             continue
         posts = fetch_channel_posts(session, ch.handle)
         if not posts:
+            channel_details.append({"name": ch.name, "newPosts": 0, "matched": 0})
             continue
         latest_id = posts[-1].msg_id
 
@@ -211,20 +215,25 @@ def poll_once(db, session: requests.Session, bot_token: str, chat_id: str, backf
             if prev == 0:
                 log.info("[%s] İlk kurulum imleci ayarlandı: lastMsgId=%d", ch.name, init_id)
                 if backfill == 0:
+                    channel_details.append({"name": ch.name, "newPosts": 0, "matched": 0})
                     continue
                 cached_last_id = init_id
             else:
                 cached_last_id = prev
 
         if latest_id <= cached_last_id:
+            channel_details.append({"name": ch.name, "newPosts": 0, "matched": 0})
             continue
 
         # İmleci atomik olarak ilerlet; başka bir worker (Mac / GitHub Actions) zaten ilerlettiyse atla
         prev_id = _claim_new_max_id(db, ch.doc_id, latest_id)
         new_posts = [p for p in posts if p.msg_id > prev_id]
         if not new_posts:
+            channel_details.append({"name": ch.name, "newPosts": 0, "matched": 0})
             continue
 
+        checked_total += len(new_posts)
+        ch_matched = 0
         log.info("[%s] %d yeni gönderi kontrol ediliyor (#%d..#%d)", ch.name, len(new_posts), new_posts[0].msg_id, new_posts[-1].msg_id)
         for p in new_posts:
             matched = core.match_keywords(p.text, keywords, ch.doc_id)
@@ -235,6 +244,7 @@ def poll_once(db, session: requests.Session, bot_token: str, chat_id: str, backf
             caption = core.build_forward_caption(ch.name, matched, p.text, p.post_url)
             if core.send_deal_via_bot(bot_token, chat_id, caption, photos):
                 sent_total += 1
+                ch_matched += 1
                 try:
                     db.collection("matches").add({
                         "channelName": ch.name,
@@ -247,17 +257,39 @@ def poll_once(db, session: requests.Session, bot_token: str, chat_id: str, backf
                     })
                 except Exception as exc:
                     log.warning("Match Firestore'a yazılamadı: %s", exc)
+        channel_details.append({"name": ch.name, "newPosts": len(new_posts), "matched": ch_matched})
 
-    # Heartbeat güncelle
+    now_iso = dt.datetime.now(dt.timezone.utc).isoformat()
+    duration_sec = round(time.monotonic() - t0, 1)
+    gh_url = ""
+    if os.getenv("GITHUB_SERVER_URL") and os.getenv("GITHUB_REPOSITORY") and os.getenv("GITHUB_RUN_ID"):
+        gh_url = f"{os.getenv('GITHUB_SERVER_URL')}/{os.getenv('GITHUB_REPOSITORY')}/actions/runs/{os.getenv('GITHUB_RUN_ID')}"
+
+    # Heartbeat + tarama logu (status/logs dokümanında son 40 çalışma)
     try:
         db.collection("status").document("listener").set({
             "online": True,
-            "lastSeen": dt.datetime.now(dt.timezone.utc).isoformat(),
+            "lastSeen": now_iso,
             "activeChannels": len(active_ch),
             "activeKeywords": len(active_kw),
         }, merge=True)
+
+        logs_ref = db.collection("status").document("logs")
+        existing = (logs_ref.get().to_dict() or {}).get("runs") or []
+        entry = {
+            "at": now_iso,
+            "durationSec": duration_sec,
+            "checked": checked_total,
+            "matched": sent_total,
+            "activeChannels": len(active_ch),
+            "activeKeywords": len(active_kw),
+            "channels": channel_details,
+            "runUrl": gh_url,
+        }
+        updated = [entry] + [r for r in existing if isinstance(r, dict)][:39]
+        logs_ref.set({"runs": updated})
     except Exception as exc:
-        log.warning("Heartbeat yazılamadı: %s", exc)
+        log.warning("Heartbeat/log yazılamadı: %s", exc)
 
     return sent_total
 
