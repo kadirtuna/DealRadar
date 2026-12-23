@@ -1,9 +1,8 @@
-name: DealRadar 24/7 Cloud Watcher
+name: DealRadar Manual Backup Watcher
 
 on:
-  schedule:
-    # 7/24 bulut tarayıcı (GitHub Actions en sık aralık: her 5 dakikada bir)
-    - cron: '*/5 * * * *'
+  # 7/24 1 dakikalık tarama Cloudflare Workers (dealradar-watcher) üzerinden çalışır.
+  # Bu iş akışı yalnızca isteğe bağlı manuel yedek tarama içindir.
   workflow_dispatch:
 
 concurrency:
