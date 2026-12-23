@@ -2,8 +2,8 @@ name: DealRadar 24/7 Cloud Watcher
 
 on:
   schedule:
-    # Mac kapalıyken bile 7/24 çalışacak yedek bulut tarayıcı (her 10 dakikada bir)
-    - cron: '*/10 * * * *'
+    # 7/24 bulut tarayıcı (GitHub Actions en sık aralık: her 5 dakikada bir)
+    - cron: '*/5 * * * *'
   workflow_dispatch:
 
 concurrency:
