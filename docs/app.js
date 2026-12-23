@@ -184,6 +184,7 @@ function boot(config) {
               <div class="item-sub">${kw.exclude ? `Hariç: ${esc(kw.exclude)}` : "Tüm kanallarda aktif"}</div>
             </div>
             <div class="item-actions">
+              <button class="btn ghost sm" data-edit-kw="${kw.id}" data-word="${esc(kw.word)}" data-exclude="${esc(kw.exclude || "")}">✏️ Düzenle</button>
               <button class="btn ghost sm" data-toggle-kw="${kw.id}" data-enabled="${kw.enabled !== false}">
                 ${kw.enabled === false ? "Aktif Et" : "Duraklat"}
               </button>
@@ -192,6 +193,16 @@ function boot(config) {
           </div>
         `).join("");
 
+        container.querySelectorAll("[data-edit-kw]").forEach((b) => {
+          b.onclick = async () => {
+            const newExclude = prompt(
+              `"#${b.dataset.word}" için hariç tutulacak kelimeler (virgülle ayırın):`,
+              b.dataset.exclude || ""
+            );
+            if (newExclude === null) return;
+            await updateDoc(doc(db, "keywords", b.dataset.editKw), { exclude: newExclude.trim() });
+          };
+        });
         container.querySelectorAll("[data-toggle-kw]").forEach((b) => {
           b.onclick = () => updateDoc(doc(db, "keywords", b.dataset.toggleKw), {
             enabled: b.dataset.enabled !== "true",
